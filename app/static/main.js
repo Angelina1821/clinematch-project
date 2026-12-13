@@ -5,7 +5,7 @@ const genres={Comedy:'Комедия',Drama:'Драма',Action:'Боевик',R
 const moods={'Удивите меня':[],'Посмеяться':['Comedy'],'Расслабиться':['Family','Animation','Romance'],'Пощекотать нервы':['Horror','Thriller'],'Поразмышлять':['Drama','Mystery','Sci-Fi'],'Почувствовать драйв':['Action','Adventure']}
 const company={'Неважно':[],'Вдвоём':['Romance','Drama'],'С друзьями':['Comedy','Action'],'С семьёй':['Animation','Family']}
 let s=null,page='',busy=false
-function save(){localStorage.cm2=JSON.stringify({id:s.id,page:s.page,winner:s.winner})}
+function save(){localStorage.cm2=JSON.stringify({id:s.id,page:s.page,finalVote:s.finalVote,winner:s.winner})}
 async function request(path,data){
  const r=await fetch('/api/sessions'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
  if(!r.ok)throw Error(r.status===422?'Нет совпадений. Смягчи фильтры.':'Не удалось сохранить действие. Обнови страницу.')
@@ -22,7 +22,7 @@ async function change(action,data,done){
   done()
  }catch(err){alert(err.message)}finally{busy=false}
 }
-function poster(m){return `<img draggable="false" class="poster" alt="${esc(m.name)}" src="${esc(/^https:\/\//.test(m.poster)?m.poster:'')}" onerror="this.onerror=null;this.removeAttribute('src')">`}
+function poster(m){return `<img draggable="false" class="poster" alt="${esc(m.name)}" src="${esc(/^https:\/\//.test(m.poster)?m.poster:'/static/fallback.svg')}" onerror="this.onerror=null;this.src='/static/fallback.svg'">`}
 const tags=m=>(m.genres||[]).map(g=>genres[g]||esc(g)).join(' · ')
 const info=m=>[esc(m.year),m.runtime&&parseInt(m.runtime)+' мин',m.imdbRating&&'★ '+esc(m.imdbRating)].filter(Boolean).join('　')
 function popup(html){modal.innerHTML=html;modal.showModal()}
@@ -51,6 +51,12 @@ function feature(i){
  const m=s.list[i]
  return '<section class="feature">'+poster(m)+'<div><b>'+info(m)+'</b><h1>'+esc(m.name)+'</h1>'+tags(m)+'<p>'+esc(m.description)+'</p>'+btn('О фильме','detail('+i+')')+'</div></section>'
 }
+function progress(){
+ const total=s.likes.length-1
+ const done=s.likes.length-s.round.length
+ return `<div class="steps" role="status">Сравнений выполнено: ${done} из ${total}
+ <progress aria-label="Прогресс турнира" value="${done}" max="${total}"></progress></div>`
+}
 function show(p){
  modal.close();page=p;window.scrollTo(0,0)
  if(s&&!['home','quiz'].includes(p)){s.page=p;save()}
@@ -73,10 +79,10 @@ function show(p){
   '<div class="grid">'+ids.map(i=>'<article>'+poster(s.list[i])+'<strong>'+esc(s.list[i].name)+'</strong><p>'+info(s.list[i])+'</p>'+btn('Подробнее','detail('+i+')')+btn('Выбрать','win('+i+')',true)+(liked?btn('Убрать','removeLike('+i+')'):'')+'</article>').join('')+'</div>'
  }
  if(p==='battle'){
-  main.innerHTML='<b>ОСТАЛОСЬ ФИЛЬМОВ　'+s.round.length+'</b><h1>Кто проходит дальше?</h1><div class="duel">'+s.round.slice(0,2).map((i,j)=>'<article>'+poster(s.list[i])+btn((j?'':'← ')+esc(s.list[i].name)+(j?' →':''),'pick('+j+')',true)+'<br>'+btn('Подробнее','detail('+i+')')+'</article>').join('')+'</div><small>Свайпни в сторону фаворита или нажми на название</small>'
+  main.innerHTML='<b>ОСТАЛОСЬ ФИЛЬМОВ　'+s.round.length+'</b><h1>Кто проходит дальше?</h1>'+progress()+'<div class="duel">'+s.round.slice(0,2).map((i,j)=>'<article>'+poster(s.list[i])+btn((j?'':'← ')+esc(s.list[i].name)+(j?' →':''),'pick('+j+')',true)+'<br>'+btn('Подробнее','detail('+i+')')+'</article>').join('')+'</div><small>Свайпни в сторону фаворита или нажми на название</small>'
   drag($('.duel'),r=>pick(+r))
  }
- if(p==='winner')main.innerHTML='<b>✦　ПОБЕДИТЕЛЬ　✦</b><h1>Фильм на вечер найден!</h1>'+feature(s.winner)+'<p>До первого выбора: '+s.seconds+' сек.　·　Лайков: '+s.likes.length+'</p>'+btn('Скачать CSV','csv()')+(s.likes.length>1?btn('Повторить турнир','tourney(true)'):'')+again
+ if(p==='winner')main.innerHTML='<b>✦　ПОБЕДИТЕЛЬ　✦</b><h1>Фильм на вечер найден!</h1>'+(s.finalVote&&s.round?.length===1?progress():'')+feature(s.winner)+'<p>До первого выбора: '+s.seconds+' сек.　·　Лайков: '+s.likes.length+'</p>'+btn('Скачать CSV','csv()')+(s.likes.length>1?btn('Повторить турнир','tourney(true)'):'')+again
 }
 function undo(){change('undo',{},()=>show('deck'))}
 function removeLike(i){change('remove',{movie:s.list[i].id},()=>show('likes'))}
@@ -94,10 +100,10 @@ function tourney(reset=false){
 function pick(j){
  const i=s.round[j]
  change('vote',{movie:s.list[i].id},()=>{
-  if(s.round.length===1){s.winner=i;show('winner')}else show('battle')
+  if(s.round.length===1){s.finalVote=true;s.winner=i;show('winner')}else show('battle')
  })
 }
-function win(i){change('select',{movie:s.list[i].id},()=>{s.winner=i;show('winner')})}
+function win(i){change('select',{movie:s.list[i].id},()=>{s.finalVote=false;s.winner=i;show('winner')})}
 function csv(){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\uFEFFmode;seconds;swipes;likes;winner_id\r\n'+[s.mode,s.seconds,s.i,s.likes.length,s.list[s.winner].id].join(';')]))
@@ -130,6 +136,7 @@ async function init(){
   try{
    s=await request('/'+saved.id)
    s.page=saved.page
+   s.finalVote=saved.finalVote
    if(saved.winner!=null)s.winner=saved.winner
    if(s.page==='battle'&&!(s.round?.length>1))s.page='likes'
   }catch{localStorage.removeItem('cm2')}
