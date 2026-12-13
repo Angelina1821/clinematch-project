@@ -44,3 +44,16 @@ b{color:#ff97a3}nav button{padding:8px 12px;font-size:14px}
 button{padding:10px}.duel{gap:6px}.duel button{font-size:14px}
 main{padding-top:16px}nav button{padding:7px}
 }
+/* Индикатор прогресса турнира */
+.steps {
+    font-size: 14px;
+    color: #dfd4e4;
+}
+
+.steps progress {
+    display: block;
+    width: min(380px, 85%);
+    height: 12px;
+    margin: 6px auto 16px;
+    accent-color: #ff6578;
+}

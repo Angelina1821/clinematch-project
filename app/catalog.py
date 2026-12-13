@@ -88,23 +88,63 @@ COMPANY = {
 
 def rank(rows, f):
     result = []
+
+    # Ограничение продолжительности фильма
     limit = {"a": 90, "b": 120, "c": 150}.get(f.get("time"))
+
+    # Диапазон годов выпуска
+    low = int(f.get("year_from") or 0)
+    high = int(f.get("year_to") or 9999)
+
     for m in rows:
+
+        # Фильтрация по году выпуска
+        if f.get("year_from") or f.get("year_to"):
+            year = str(m.get("year"))
+
+            if not re.fullmatch(r"[0-9]{4}", year):
+                continue
+
+            if not low <= int(year) <= high:
+                continue
+
+        # Получение характеристик фильма
         genres = set(m.get("genres") or [])
         duration = re.match(r"\d+", str(m.get("runtime")))
+
         try:
             rating = float(m.get("imdbRating") or 0)
-        except ValueError:
+        except (ValueError, TypeError):
             rating = 0
+
+        # Фильтрация по продолжительности
         if limit and (not duration or int(duration[0]) > limit):
             continue
-        if rating < int(f.get("rating", 0)) or f.get("exclude") in genres:
+
+        # Фильтрация по рейтингу и исключённым жанрам
+        if rating < int(f.get("rating") or 0):
             continue
+
+        if f.get("exclude") in genres:
+            continue
+
+        # Расчёт релевантности фильма
         score = (
             5 * (f.get("genre") in genres)
-            + 3 * bool(genres.intersection(MOODS.get(f.get("mood"), [])))
-            + 2 * bool(genres.intersection(COMPANY.get(f.get("with"), [])))
+            + 3 * bool(genres.intersection(
+                MOODS.get(f.get("mood"), [])
+            ))
+            + 2 * bool(genres.intersection(
+                COMPANY.get(f.get("with"), [])
+            ))
             + rating / 10
         )
+
         result.append((score, m["id"]))
-    return [mid for score, mid in sorted(result, key=lambda x: -x[0])]
+
+    # Сортировка по убыванию релевантности
+    return [
+        mid for score, mid in sorted(
+            result, key=lambda x: -x[0]
+        )
+    ]

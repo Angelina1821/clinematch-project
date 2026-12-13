@@ -6,6 +6,7 @@ with sync_playwright() as p:
         t = b.new_page(viewport={"width": width, "height": 820})
         t.set_default_timeout(3000)
         t.on("pageerror", lambda e: print(e))
+        t.route("https://**/*", lambda route: route.abort())
         t.goto("http://127.0.0.1:8766", wait_until="domcontentloaded")
         click = lambda x: t.get_by_text(x, exact=False).first.click()
         click("Подобрать фильм")
@@ -19,10 +20,15 @@ with sync_playwright() as p:
         t.wait_for_function("page==='battle'")
         t.reload(wait_until="domcontentloaded")
         t.wait_for_function("page==='battle'")
+        t.wait_for_function(
+            "document.querySelector('.duel img').naturalWidth>0 && document.querySelector('.duel img').src.endsWith('fallback.svg')"
+        )
         for i in range(4):
+            assert t.locator(".steps progress").evaluate("p=>[p.value,p.max]") == [i, 4]
             t.keyboard.press("ArrowLeft")
             t.wait_for_function("!busy")
         assert t.evaluate("page") == "winner"
+        assert t.locator(".steps progress").evaluate("p=>p.position") == 1
         print(
             width,
             t.evaluate("document.body.scrollWidth"),
