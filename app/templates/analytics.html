@@ -1,0 +1,4 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CineMatch · Аналитика</title><link rel="stylesheet" href="/static/style.css">
+<main><b>CINEMATCH / ИССЛЕДОВАНИЕ</b><h1>Как быстро выбирают кино?</h1>
+<div class="grid">{% for key,v in data.items() %}<section class="box"><h2>{{'Свайпы' if key=='deck' else 'Каталог'}}</h2><h1>{{v.seconds if v.seconds!=none else '—'}} с</h1>Медиана до первого выбора<p>Завершено {{v.done}} из {{v.total}}</p><progress value="{{v.done}}" max="{{v.total or 1}}"></progress><p>Лайков за всё время · {{v.likes}}</p></section>{% endfor %}</div>
+<p>Только сессии с отметкой об участии. Паузы включены. Незавершённые попытки исключены из медианы.</p><a href="/">Назад</a><a class="hot" href="/api/statistics/export">Скачать CSV</a></main>
