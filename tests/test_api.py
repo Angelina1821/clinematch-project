@@ -54,3 +54,13 @@ def test_grid(client):
         == 200
     )
     assert client.get("/api/statistics").json["grid"]["total"] == 0
+
+
+def test_year_filter(client):
+    rows = [{"id": str(y), "year": y} for y in (1999, 2000, 2001, 2002, None)]
+    assert rank(rows, {"year_from":"2000", "year_to":"2001"}) == ["2000", "2001"]
+    assert rank(rows, {"year_to":"1999"}) == ["1999"]
+    assert rank(rows, {"year_from":"2002"}) == ["2002"]
+    assert len(rank(rows, {})) == 5
+    for invalid in [{"year_from":"2020", "year_to":"2010"}, {"year_from":"abcd"}]:
+        assert client.post("/api/sessions", json=invalid).status_code == 400

@@ -35,11 +35,16 @@ function quiz(){
  select('Настроение','mood',options(moods))+select('Компания','with',options(company))+
  select('Предпочтительный жанр','genre',g)+select('Исключить жанр','exclude',{...g,'-':'Без исключений'})+
  select('Длительность','time',{any:'Любая',a:'До 90 минут',b:'До 120 минут',c:'До 150 минут'})+
+ '<label>Год от<input type="number" min="1888" max="9999" name="year_from"></label>'+
+ '<label>Год до<input type="number" min="1888" max="9999" name="year_to"></label>'+
  select('Рейтинг IMDb','rating',{0:'Любой',6:'От 6',7:'От 7',8:'От 8'})+
  '</div><input id="research" type="checkbox" name="research" value="yes"> Участвую в исследовании (время, действия и выбор сохраняются локально)<p>Настроение, компания и любимый жанр влияют на порядок. Возрастной ценз проверь отдельно.</p><button class="hot">Начать свайпы →</button><button name="mode" value="grid">Смотреть сеткой</button></form>'
 }
 async function start(e){
  e.preventDefault()
+ const {year_from,year_to}=e.target.elements
+ if(year_from.value && year_to.value && +year_from.value > +year_to.value)
+  return alert('Начальный год не может быть больше конечного')
  if(busy||s&&!confirm('Заменить прошлую сессию новой?'))return
  busy=true
  try{

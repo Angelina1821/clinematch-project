@@ -44,6 +44,12 @@ def create_app(test=False):
             or f.get("rating", "0") not in ["0", "6", "7", "8"]
         ):
             abort(400)
+        low, high = f.get("year_from", ""), f.get("year_to", "")
+        for year in (low, high):
+            if year and (len(year) != 4 or not year.isascii() or not year.isdigit() or year < "1888"):
+                abort(400)
+        if low and high and low > high:
+            abort(400)
         deck = rank([m.info for m in Movie.query.all()], f)
         if not deck:
             return {"error": "Нет совпадений. Смягчи фильтры."}, 422

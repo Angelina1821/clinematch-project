@@ -89,7 +89,13 @@ COMPANY = {
 def rank(rows, f):
     result = []
     limit = {"a": 90, "b": 120, "c": 150}.get(f.get("time"))
+    low = int(f.get("year_from") or 0)
+    high = int(f.get("year_to") or 9999)
     for m in rows:
+        if f.get("year_from") or f.get("year_to"):
+            year = str(m.get("year"))
+            if not re.fullmatch(r"[0-9]{4}", year) or not low <= int(year) <= high:
+                continue
         genres = set(m.get("genres") or [])
         duration = re.match(r"\d+", str(m.get("runtime")))
         try:

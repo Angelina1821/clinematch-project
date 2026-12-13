@@ -44,3 +44,4 @@ b{color:#ff97a3}nav button{padding:8px 12px;font-size:14px}
 button{padding:10px}.duel{gap:6px}.duel button{font-size:14px}
 main{padding-top:16px}nav button{padding:7px}
 }
+input[type=number]{background:#272431;color:white;border:1px solid #ffffff30;border-radius:22px;padding:12px;font:inherit;width:100%;box-sizing:border-box}
